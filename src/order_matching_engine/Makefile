@@ -8,7 +8,7 @@ UNAME_S := $(shell uname -s)
 UNAME_M := $(shell uname -m)
 
 ifeq ($(UNAME_S),Linux)
-    LIBS = -lspdlog -lfmt -lboost_system
+    LIBS = -lspdlog -lfmt
     LIBS_TEST = $(LIBS) -lgmock_main -lgmock -lgtest
 endif
 

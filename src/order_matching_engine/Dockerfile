@@ -16,7 +16,7 @@ RUN make clean && make
 FROM debian:bookworm-slim AS runtime
 
 RUN apt-get update && apt-get install -y \
-    libspdlog-dev libboost-system-dev libfmt9 \
+    libspdlog-dev libfmt9 \
 	procps \
     && rm -rf /var/lib/apt/lists/*
 
