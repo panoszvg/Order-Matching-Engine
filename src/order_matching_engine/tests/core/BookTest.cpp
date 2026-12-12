@@ -61,6 +61,17 @@ TEST(Book, Insert_Duplicate_Id_Throws) {
     EXPECT_THROW(book->insertOrder(order), std::invalid_argument);
 }
 
+TEST(Book, Insert_SetsTimestampFromClock) {
+    const auto fixedTime = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
+    auto book = makeBook("TST", 0.1, 0.5, [=] { return fixedTime; });
+
+    auto order = Order("TST", BUY, 5.0, 1.0);
+    EXPECT_EQ(order.timestamp, std::chrono::system_clock::time_point{});  // unset until accepted
+
+    book->insertOrder(order);
+    EXPECT_EQ(book->getOrders().at(order.id).timestamp, fixedTime);
+}
+
 // ── Matching ─────────────────────────────────────────────────────────────────
 // Fully-filled orders are erased from allOrders. count(id)==0 means done.
 
@@ -190,9 +201,9 @@ TEST(Book, Match_Price_Priority_HighestBidFirst) {
 }
 
 // Time priority is the order in which the book accepts orders, not the timestamp.
-// Two resting orders at the same price with equal timestamps: the one accepted
-// first must fill first. Repeated because a random tie-break (e.g. on order id)
-// would pass about half the time.
+// Two resting orders at the same price, accepted at the same instant: the one
+// accepted first must fill first. Repeated because a random tie-break (e.g. on
+// order id) would pass about half the time.
 TEST(Book, Match_Timestamp_Tie_FillsInArrivalOrder) {
     const auto sameTime = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
 
@@ -200,12 +211,10 @@ TEST(Book, Match_Timestamp_Tie_FillsInArrivalOrder) {
     int arrivalOrderFills = 0;
 
     for (int i = 0; i < iterations; ++i) {
-        auto book = makeBook();
+        auto book = makeBook("TST", 0.1, 0.5, [=] { return sameTime; });
 
         auto z = Order("TST", SELL, 5.0, 100.0);
         auto a = Order("TST", SELL, 5.0, 100.0);
-        z.timestamp = sameTime;
-        a.timestamp = sameTime;
         book->insertOrder(z);  // arrives first
         book->insertOrder(a);
 

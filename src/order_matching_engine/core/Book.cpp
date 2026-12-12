@@ -2,8 +2,8 @@
 #include "strategy/PriceTimePriorityStrategy.h"
 #include <string>
 
-Book::Book(unique_ptr<IOrderMatchingStrategy> matcher, unique_ptr<Security> security) :
-	matcher(std::move(matcher)), security(std::move(security)) {}
+Book::Book(unique_ptr<IOrderMatchingStrategy> matcher, unique_ptr<Security> security, Clock clock) :
+	matcher(std::move(matcher)), security(std::move(security)), clock(std::move(clock)) {}
 
 void Book::insertOrderUnlocked(Order& order) {
 	double orderSecurityTick = security->getTickSize();
@@ -30,6 +30,7 @@ void Book::insertOrderUnlocked(Order& order) {
 		throw invalid_argument("Duplicate order ID: " + order.id);
 
 	order.sequence = nextSequence++;
+	order.timestamp = clock();
 	allOrders.insert({order.id, order});
 	Order& stored = allOrders.at(order.id);
 

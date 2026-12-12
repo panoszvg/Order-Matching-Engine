@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 #include "Order.h"
-#include <chrono>
 #include <set>
 
 TEST(Order, Construction_SetsSecurityField) {
@@ -66,21 +65,4 @@ TEST(Order, Construction_ManyOrdersHaveUniqueIds) {
         ids.insert(o.id);
     }
     EXPECT_EQ(ids.size(), 1000u);
-}
-
-TEST(Order, Timestamp_SetToCurrentTimeOnConstruction) {
-    auto before = std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count();
-    Order order("BTC", BUY, 10.0, 500.0);
-    auto after = std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count();
-
-    EXPECT_GE(order.getMicroTimestamp(), before);
-    EXPECT_LE(order.getMicroTimestamp(), after);
-}
-
-TEST(Order, Timestamp_LaterOrdersHaveLaterTimestamps) {
-    Order a("BTC", BUY, 10.0, 500.0);
-    Order b("BTC", BUY, 10.0, 500.0);
-    EXPECT_LE(a.getMicroTimestamp(), b.getMicroTimestamp());
 }

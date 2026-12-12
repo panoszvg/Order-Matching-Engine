@@ -7,6 +7,8 @@
 #include "IOrderBook.h"
 #include "strategy/IOrderMatchingStrategy.h"
 #include <mutex>
+#include <chrono>
+#include <functional>
 #include <memory>
 #include <sstream>
 #include <fstream>
@@ -22,6 +24,9 @@ using std::invalid_argument;
 using json = nlohmann::json;
 
 class Book : public IOrderBook {
+public:
+	using Clock = std::function<std::chrono::system_clock::time_point()>;
+
 private:
 	mutable std::mutex bookMutex;
 	unordered_map<string, Order> allOrders;
@@ -35,13 +40,15 @@ private:
 	// TODO: restore nextSequence (and each order's sequence) along with the book
 	// state on startup, so time priority survives a restart.
 	uint64_t nextSequence = 0;
+	Clock clock;
 	void insertOrderUnlocked(Order& order);
 	void cancelOrderUnlocked(const std::string& orderId);
 	Order& orderLookupUnlocked(const std::string& orderId);
 	json toJsonUnlocked() const;
 
 public:
-	explicit Book(unique_ptr<IOrderMatchingStrategy> matcher, unique_ptr<Security> security);
+	explicit Book(unique_ptr<IOrderMatchingStrategy> matcher, unique_ptr<Security> security,
+	              Clock clock = [] { return std::chrono::system_clock::now(); });
 
 	void insertOrder(Order& order) override;
 	void cancelOrder(const string& orderId) override;
