@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include "TestHelpers.h"
 #include "strategy/TopProRataStrategy.h"
-#include <chrono>
 
 // All strategy tests run through Book so the full insert/match pipeline is exercised.
 // Fully-filled orders are erased from allOrders: count(id)==0 means filled.
@@ -13,12 +12,6 @@
 namespace {
     std::shared_ptr<Book> makeProRataBook(double tick = 0.1, double lotSize = 1.0) {
         return makeBookWithStrategy<TopProRataStrategy>("TST", tick, lotSize);
-    }
-
-    Order makeTimedOrder(const std::string& symbol, OrderType type, double qty, double price, int64_t micros) {
-        Order o(symbol, type, qty, price);
-        o.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(micros));
-        return o;
     }
 }
 
@@ -38,8 +31,8 @@ TEST(TopProRataStrategy, SingleOrderAtLevel_DegeneratesToPriceTime) {
 TEST(TopProRataStrategy, IncomingBelowPrioritySlice_PriorityOrderAbsorbsAll) {
     auto book = makeProRataBook();
 
-    auto sell1 = makeTimedOrder("TST", SELL, 10.0, 100.0, 1000);
-    auto sell2 = makeTimedOrder("TST", SELL, 30.0, 100.0, 2000);
+    auto sell1 = Order("TST", SELL, 10.0, 100.0);
+    auto sell2 = Order("TST", SELL, 30.0, 100.0);
     book->insertOrder(sell1);
     book->insertOrder(sell2);
 
@@ -57,9 +50,9 @@ TEST(TopProRataStrategy, IncomingBelowPrioritySlice_PriorityOrderAbsorbsAll) {
 TEST(TopProRataStrategy, IncomingCoversWholeLevel_FullyFillsLikePriceTime) {
     auto book = makeProRataBook();
 
-    auto sell1 = makeTimedOrder("TST", SELL, 10.0, 100.0, 1000);
-    auto sell2 = makeTimedOrder("TST", SELL, 30.0, 100.0, 2000);
-    auto sell3 = makeTimedOrder("TST", SELL, 60.0, 100.0, 3000);
+    auto sell1 = Order("TST", SELL, 10.0, 100.0);
+    auto sell2 = Order("TST", SELL, 30.0, 100.0);
+    auto sell3 = Order("TST", SELL, 60.0, 100.0);
     book->insertOrder(sell1);
     book->insertOrder(sell2);
     book->insertOrder(sell3);
@@ -88,9 +81,9 @@ TEST(TopProRataStrategy, IncomingCoversWholeLevel_FullyFillsLikePriceTime) {
 TEST(TopProRataStrategy, DesignWorkedExample_PrioritySlicePlusProRataPoolWithRemainder) {
     auto book = makeProRataBook();
 
-    auto s1 = makeTimedOrder("TST", SELL, 10.0, 100.0, 1000);
-    auto s2 = makeTimedOrder("TST", SELL, 30.0, 100.0, 2000);
-    auto s3 = makeTimedOrder("TST", SELL, 60.0, 100.0, 3000);
+    auto s1 = Order("TST", SELL, 10.0, 100.0);
+    auto s2 = Order("TST", SELL, 30.0, 100.0);
+    auto s3 = Order("TST", SELL, 60.0, 100.0);
     book->insertOrder(s1);
     book->insertOrder(s2);
     book->insertOrder(s3);
@@ -117,9 +110,9 @@ TEST(TopProRataStrategy, BiggerRestingOrderGetsBiggerProRataShare) {
     auto book = makeProRataBook();
 
     // Two orders beyond the priority slot, sized 1:3 -> pool shares should follow that ratio.
-    auto small = makeTimedOrder("TST", SELL, 10.0, 100.0, 1000);  // priority order
-    auto medium = makeTimedOrder("TST", SELL, 20.0, 100.0, 2000);
-    auto large  = makeTimedOrder("TST", SELL, 60.0, 100.0, 3000);
+    auto small = Order("TST", SELL, 10.0, 100.0);  // priority order
+    auto medium = Order("TST", SELL, 20.0, 100.0);
+    auto large  = Order("TST", SELL, 60.0, 100.0);
     book->insertOrder(small);
     book->insertOrder(medium);
     book->insertOrder(large);
@@ -172,13 +165,13 @@ TEST(TopProRataStrategy, SweepsAcrossPriceLevelsWhenLevelExhausted) {
 TEST(TopProRataStrategy, SweepsAcrossMultipleLevelsWithPriorityAndPoolFills) {
     auto book = makeProRataBook();
 
-    auto s1 = makeTimedOrder("TST", SELL, 10.0, 100.0, 1000);
-    auto s2 = makeTimedOrder("TST", SELL, 30.0, 100.0, 2000);
-    auto s3 = makeTimedOrder("TST", SELL, 60.0, 100.0, 3000);
-    auto s4 = makeTimedOrder("TST", SELL, 8.0,  101.0, 4000);
-    auto s5 = makeTimedOrder("TST", SELL, 12.0, 101.0, 5000);
-    auto s6 = makeTimedOrder("TST", SELL, 5.0,  102.0, 6000);
-    auto s7 = makeTimedOrder("TST", SELL, 5.0,  102.0, 7000);
+    auto s1 = Order("TST", SELL, 10.0, 100.0);
+    auto s2 = Order("TST", SELL, 30.0, 100.0);
+    auto s3 = Order("TST", SELL, 60.0, 100.0);
+    auto s4 = Order("TST", SELL, 8.0,  101.0);
+    auto s5 = Order("TST", SELL, 12.0, 101.0);
+    auto s6 = Order("TST", SELL, 5.0,  102.0);
+    auto s7 = Order("TST", SELL, 5.0,  102.0);
     book->insertOrder(s1);
     book->insertOrder(s2);
     book->insertOrder(s3);
@@ -223,8 +216,8 @@ TEST(TopProRataStrategy, SweepsAcrossMultipleLevelsWithPriorityAndPoolFills) {
 TEST(TopProRataStrategy, PrioritySliceFullyFillsFirstOrder_RestGoesToPool) {
     auto book = makeProRataBook();
 
-    auto s1 = makeTimedOrder("TST", SELL, 5.0, 100.0, 1000);
-    auto s2 = makeTimedOrder("TST", SELL, 30.0, 100.0, 2000);
+    auto s1 = Order("TST", SELL, 5.0, 100.0);
+    auto s2 = Order("TST", SELL, 30.0, 100.0);
     book->insertOrder(s1);
     book->insertOrder(s2);
 
@@ -243,8 +236,8 @@ TEST(TopProRataStrategy, PrioritySliceFullyFillsFirstOrder_RestGoesToPool) {
 TEST(TopProRataStrategy, Sell_PrioritySliceFullyFillsFirstOrder_RestGoesToPool) {
     auto book = makeProRataBook();
 
-    auto b1 = makeTimedOrder("TST", BUY, 5.0, 100.0, 1000);
-    auto b2 = makeTimedOrder("TST", BUY, 30.0, 100.0, 2000);
+    auto b1 = Order("TST", BUY, 5.0, 100.0);
+    auto b2 = Order("TST", BUY, 30.0, 100.0);
     book->insertOrder(b1);
     book->insertOrder(b2);
 
@@ -271,8 +264,8 @@ TEST(TopProRataStrategy, NoCross_NoMatch) {
 TEST(TopProRataStrategy, SkipsCancelledRestingOrders) {
     auto book = makeProRataBook();
 
-    auto sell1 = makeTimedOrder("TST", SELL, 5.0, 100.0, 1000);
-    auto sell2 = makeTimedOrder("TST", SELL, 5.0, 100.0, 2000);
+    auto sell1 = Order("TST", SELL, 5.0, 100.0);
+    auto sell2 = Order("TST", SELL, 5.0, 100.0);
     book->insertOrder(sell1);
     book->insertOrder(sell2);
 

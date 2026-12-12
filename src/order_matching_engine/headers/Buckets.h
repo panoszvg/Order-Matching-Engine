@@ -12,25 +12,23 @@ using OrderMap = std::unordered_map<std::string, Order>;
 
 struct BuyEntry {
 	double   price;
-	int64_t  timestamp;
+	uint64_t sequence;
 	std::string id;
 
 	bool operator<(const BuyEntry& o) const {
-		if (price     != o.price)     return price > o.price;         // higher price first
-		if (timestamp != o.timestamp) return timestamp < o.timestamp; // earlier first
-		return id < o.id;
+		if (price != o.price) return price > o.price; // higher price first
+		return sequence < o.sequence; // earlier first
 	}
 };
 
 struct SellEntry {
 	double   price;
-	int64_t  timestamp;
+	uint64_t sequence;
 	std::string id;
 
 	bool operator<(const SellEntry& o) const {
-		if (price     != o.price)     return price < o.price;         // lower price first
-		if (timestamp != o.timestamp) return timestamp < o.timestamp; // earlier first
-		return id < o.id;
+		if (price != o.price) return price < o.price; // lower price first
+		return sequence < o.sequence; // earlier first
 	}
 };
 

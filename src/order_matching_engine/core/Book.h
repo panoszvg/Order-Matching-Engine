@@ -29,6 +29,12 @@ private:
 	SellBucket sellOrders;
 	unique_ptr<IOrderMatchingStrategy> matcher;
 	unique_ptr<Security> security;
+	// Arrival order is the order in which the book accepts orders under bookMutex.
+	// std::mutex is not fair: between orders racing for the lock, the winner is
+	// arbitrary. The sequence matches the order matching ran in, not network order.
+	// TODO: restore nextSequence (and each order's sequence) along with the book
+	// state on startup, so time priority survives a restart.
+	uint64_t nextSequence = 0;
 	void insertOrderUnlocked(Order& order);
 	void cancelOrderUnlocked(const std::string& orderId);
 	Order& orderLookupUnlocked(const std::string& orderId);

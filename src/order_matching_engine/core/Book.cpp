@@ -29,6 +29,7 @@ void Book::insertOrderUnlocked(Order& order) {
 	if (allOrders.count(order.id))
 		throw invalid_argument("Duplicate order ID: " + order.id);
 
+	order.sequence = nextSequence++;
 	allOrders.insert({order.id, order});
 	Order& stored = allOrders.at(order.id);
 
@@ -37,9 +38,9 @@ void Book::insertOrderUnlocked(Order& order) {
 	if (stored.fulfilled == FULLY_FULFILLED || stored.fulfilled == CANCELLED) {
 		allOrders.erase(order.id);
 	} else if (stored.type == BUY) {
-		buyOrders.push(BuyEntry{stored.price, stored.getMicroTimestamp(), stored.id});
+		buyOrders.push(BuyEntry{stored.price, stored.sequence, stored.id});
 	} else {
-		sellOrders.push(SellEntry{stored.price, stored.getMicroTimestamp(), stored.id});
+		sellOrders.push(SellEntry{stored.price, stored.sequence, stored.id});
 	}
 }
 

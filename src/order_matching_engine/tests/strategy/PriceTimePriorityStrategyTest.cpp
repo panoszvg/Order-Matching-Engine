@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 #include "TestHelpers.h"
-#include <chrono>
 
 // All strategy tests run through Book so the full insert/match pipeline is exercised.
 // Fully-filled orders are erased from allOrders: count(id)==0 means filled.
@@ -66,9 +65,7 @@ TEST(Strategy, TimePriority_EarlierSellMatchedFirst) {
     auto book = makeBook();
 
     auto sell1 = Order("TST", SELL, 5.0, 100.0);
-    sell1.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
     auto sell2 = Order("TST", SELL, 5.0, 100.0);
-    sell2.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(2000));
 
     book->insertOrder(sell1);
     book->insertOrder(sell2);
@@ -85,9 +82,7 @@ TEST(Strategy, TimePriority_EarlierBuyMatchedFirst) {
     auto book = makeBook();
 
     auto buy1 = Order("TST", BUY, 5.0, 100.0);
-    buy1.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
     auto buy2 = Order("TST", BUY, 5.0, 100.0);
-    buy2.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(2000));
 
     book->insertOrder(buy1);
     book->insertOrder(buy2);
@@ -104,14 +99,12 @@ TEST(Strategy, SkipsCancelledRestingOrders) {
     auto book = makeBook();
 
     auto sell1 = Order("TST", SELL, 5.0, 100.0);
-    sell1.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
     auto sell2 = Order("TST", SELL, 5.0, 100.0);
-    sell2.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(2000));
 
     book->insertOrder(sell1);
     book->insertOrder(sell2);
 
-    book->cancelOrder(sell1.id);  // sell1 would match first by timestamp
+    book->cancelOrder(sell1.id);  // sell1 would match first by arrival
 
     auto buy = Order("TST", BUY, 5.0, 100.0);
     book->insertOrder(buy);
@@ -152,9 +145,7 @@ TEST(Strategy, Sell_ConsumesMultipleBids) {
     auto book = makeBook();
 
     auto buy1 = Order("TST", BUY, 3.0, 100.0);
-    buy1.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
     auto buy2 = Order("TST", BUY, 4.0, 100.0);
-    buy2.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(2000));
 
     book->insertOrder(buy1);
     book->insertOrder(buy2);

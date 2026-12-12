@@ -146,9 +146,7 @@ TEST(Book, Match_Buy_Consumes_Multiple_Sells) {
     auto book = makeBook();
 
     auto sell1 = Order("TST", SELL, 3.0, 100.0);
-    sell1.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
     auto sell2 = Order("TST", SELL, 4.0, 100.0);
-    sell2.timestamp = std::chrono::system_clock::time_point(std::chrono::microseconds(2000));
 
     book->insertOrder(sell1);
     book->insertOrder(sell2);
@@ -189,6 +187,37 @@ TEST(Book, Match_Price_Priority_HighestBidFirst) {
     EXPECT_EQ(book->getOrders().count(high_bid.id), 0u);  // matched and erased
     EXPECT_EQ(book->getOrders().at(low_bid.id).fulfilled, NOT_FULFILLED);
     EXPECT_EQ(book->getOrders().count(sell.id), 0u);       // matched and erased
+}
+
+// Time priority is the order in which the book accepts orders, not the timestamp.
+// Two resting orders at the same price with equal timestamps: the one accepted
+// first must fill first. Repeated because a random tie-break (e.g. on order id)
+// would pass about half the time.
+TEST(Book, Match_Timestamp_Tie_FillsInArrivalOrder) {
+    const auto sameTime = std::chrono::system_clock::time_point(std::chrono::microseconds(1000));
+
+    const int iterations = 100;
+    int arrivalOrderFills = 0;
+
+    for (int i = 0; i < iterations; ++i) {
+        auto book = makeBook();
+
+        auto z = Order("TST", SELL, 5.0, 100.0);
+        auto a = Order("TST", SELL, 5.0, 100.0);
+        z.timestamp = sameTime;
+        a.timestamp = sameTime;
+        book->insertOrder(z);  // arrives first
+        book->insertOrder(a);
+
+        auto taker = Order("TST", BUY, 1.0, 100.0);
+        book->insertOrder(taker);
+
+        if (book->getOrders().at(z.id).quantity == 4.0 &&
+            book->getOrders().at(a.id).quantity == 5.0)
+            ++arrivalOrderFills;
+    }
+
+    EXPECT_EQ(arrivalOrderFills, iterations);
 }
 
 // ── Cancellation ─────────────────────────────────────────────────────────────

@@ -32,6 +32,7 @@ public:
 	double price;
 	Fulfilled fulfilled;
 	std::chrono::system_clock::time_point timestamp;
+	uint64_t sequence = 0; // assigned by the Book on acceptance; defines time priority
 
 	int64_t getMicroTimestamp() const;
 	void print() const;
