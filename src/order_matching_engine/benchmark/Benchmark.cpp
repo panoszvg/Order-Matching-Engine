@@ -1,6 +1,7 @@
 #include <chrono>
 #include <iostream>
 #include <memory>
+#include <vector>
 #include "Order.h"
 #include "Book.h"
 
@@ -14,24 +15,35 @@ Order createTestOrder(double price, double quantity, const std::string& security
 int runInsertCancelBenchmark(Book& book) {
 	std::cout << "[Insert + Cancel Benchmark]\n";
 
-	std::vector<Order> insertedOrders;
+	const int insertCount = 1000000;
+	const int cancelCount = 100000;
+	const std::string& symbol = book.getSecurity().getSymbol();
+
+	auto buildStart = Clock::now();
+	std::vector<Order> orders;
+	orders.reserve(insertCount);
+	for (int i = 0; i < insertCount; ++i) {
+		orders.push_back(createTestOrder(100.0 + (i % 10), 1.0, symbol, "BUY"));
+	}
+	auto buildEnd = Clock::now();
+	std::chrono::duration<double> buildElapsed = buildEnd - buildStart;
+	std::cout << "Build: " << buildElapsed.count() << "s (not included below)\n";
+
 	auto start = Clock::now();
 
-	for (int i = 0; i < 1000000; ++i) {
-		auto order = createTestOrder(100.0 + (i % 10), 1.0, book.getSecurity().getSymbol(), "BUY");
-		insertedOrders.push_back(order);
+	for (auto& order : orders) {
 		book.insertOrder(order);
 	}
 
-	for (int i = 0; i < 100000; ++i) {
-		book.cancelOrder(insertedOrders[i].id);
+	for (int i = 0; i < cancelCount; ++i) {
+		book.cancelOrder(orders[i].id);
 	}
 
 	auto end = Clock::now();
 	std::chrono::duration<double> elapsed = end - start;
-	double throughput = insertedOrders.size() / elapsed.count();
-	std::cout << "Inserted: " << insertedOrders.size() 
-		<< " | Cancelled: " << 100000 
+	double throughput = orders.size() / elapsed.count();
+	std::cout << "Inserted: " << orders.size()
+		<< " | Cancelled: " << cancelCount
 		<< " | Duration: " << elapsed.count() << "s"
 		<< " | Throughput: " << throughput << " orders/sec" << std::endl;
 
@@ -41,19 +53,29 @@ int runInsertCancelBenchmark(Book& book) {
 int runMatchSimulationBenchmark(Book& book) {
 	std::cout << "[Match Simulation Benchmark]\n";
 
+	const int pairCount = 500000;
+	const std::string& symbol = book.getSecurity().getSymbol();
+
+	auto buildStart = Clock::now();
+	std::vector<Order> orders;
+	orders.reserve(2 * pairCount);
+	for (int i = 0; i < pairCount; ++i) {
+		orders.push_back(createTestOrder(101.0, 1.0, symbol, "BUY"));
+		orders.push_back(createTestOrder(100.0, 1.0, symbol, "SELL"));
+	}
+	auto buildEnd = Clock::now();
+	std::chrono::duration<double> buildElapsed = buildEnd - buildStart;
+	std::cout << "Build: " << buildElapsed.count() << "s (not included below)\n";
+
 	auto start = Clock::now();
 
-	int orderCount = 0;
-	for (int i = 0; i < 500000; ++i) {
-		auto buy = createTestOrder(101.0, 1.0, book.getSecurity().getSymbol(), "BUY");
-		auto sell = createTestOrder(100.0, 1.0, book.getSecurity().getSymbol(), "SELL");
-		book.insertOrder(buy);
-		book.insertOrder(sell);
-		orderCount += 2;
+	for (auto& order : orders) {
+		book.insertOrder(order);
 	}
 
 	auto end = Clock::now();
 	std::chrono::duration<double> elapsed = end - start;
+	const int orderCount = static_cast<int>(orders.size());
 	double throughput = orderCount / elapsed.count();
 	std::cout << "Orders inserted: " << orderCount
 			<< " | Duration: " << elapsed.count() << "s"
@@ -64,26 +86,36 @@ int runMatchSimulationBenchmark(Book& book) {
 int runMixedLoadBenchmark(Book& book) {
 	std::cout << "[Mixed Load Benchmark]\n";
 
-	std::vector<Order> insertedOrders;
+	const int insertCount = 1000000;
+	const std::string& symbol = book.getSecurity().getSymbol();
+
+	auto buildStart = Clock::now();
+	std::vector<Order> orders;
+	orders.reserve(insertCount);
+	for (int i = 0; i < insertCount; ++i) {
+		auto type = (i % 2 == 0) ? "BUY" : "SELL";
+		orders.push_back(createTestOrder(100.0 + (i % 5), 1.0, symbol, type));
+	}
+	auto buildEnd = Clock::now();
+	std::chrono::duration<double> buildElapsed = buildEnd - buildStart;
+	std::cout << "Build: " << buildElapsed.count() << "s (not included below)\n";
+
 	auto start = Clock::now();
 
 	int cancelCount = 0;
-	for (int i = 0; i < 1000000; ++i) {
-		auto type = (i % 2 == 0) ? "BUY" : "SELL";
-		auto order = createTestOrder(100.0 + (i % 5), 1.0, book.getSecurity().getSymbol(), type);
-		insertedOrders.push_back(order);
-		book.insertOrder(order);
+	for (int i = 0; i < insertCount; ++i) {
+		book.insertOrder(orders[i]);
 
 		if (i % 20 == 0 && i > 0) {
-			book.cancelOrder(insertedOrders[i - 20].id); // occasional cancel
+			book.cancelOrder(orders[i - 20].id); // occasional cancel
 			++cancelCount;
 		}
 	}
 
 	auto end = Clock::now();
 	std::chrono::duration<double> elapsed = end - start;
-	double throughput = insertedOrders.size() / elapsed.count();
-	std::cout << "Orders inserted: " << insertedOrders.size()
+	double throughput = orders.size() / elapsed.count();
+	std::cout << "Orders inserted: " << orders.size()
 			<< " | Cancelled: " << cancelCount
 			<< " | Duration: " << elapsed.count() << "s"
 			<< " | Throughput: " << throughput << " orders/sec\n";
