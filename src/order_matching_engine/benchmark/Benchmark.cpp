@@ -112,22 +112,31 @@ int runMixedLoadBenchmark(Book& book) {
 
 	auto start = Clock::now();
 
+	const OrderMap& resting = book.getOrders();
 	int cancelCount = 0;
+	int skippedCount = 0;
 	for (int i = 0; i < insertCount; ++i) {
 		book.insertOrder(orders[i]);
 
 		if (i % 20 == 0 && i > 0) {
-			book.cancelOrder(orders[i - 20].id); // occasional cancel
-			++cancelCount;
+			const std::string& id = orders[i - 20].id;
+			if (resting.count(id)) {
+				book.cancelOrder(id); // occasional cancel
+				++cancelCount;
+			} else {
+				++skippedCount;
+			}
 		}
 	}
 
 	auto end = Clock::now();
 	std::chrono::duration<double> elapsed = end - start;
-	double throughput = orders.size() / elapsed.count();
-	std::cout << "Orders inserted: " << orders.size()
-			<< " | Cancelled: " << cancelCount
+	const int totalCount = insertCount + cancelCount;
+	std::cout << "Inserts: " << insertCount
+			<< " | Cancels: " << cancelCount
+			<< " | Skipped (already filled): " << skippedCount << "\n";
+	std::cout << "Total: " << totalCount
 			<< " | Duration: " << elapsed.count() << "s"
-			<< " | Throughput: " << throughput << " orders/sec\n";
+			<< " | Throughput: " << totalCount / elapsed.count() << " ops/sec" << std::endl;
 	return 0;
 }
