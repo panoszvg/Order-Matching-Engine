@@ -29,23 +29,33 @@ int runInsertCancelBenchmark(Book& book) {
 	std::chrono::duration<double> buildElapsed = buildEnd - buildStart;
 	std::cout << "Build: " << buildElapsed.count() << "s (not included below)\n";
 
-	auto start = Clock::now();
+	auto insertStart = Clock::now();
 
 	for (auto& order : orders) {
 		book.insertOrder(order);
 	}
+
+	auto cancelStart = Clock::now();
 
 	for (int i = 0; i < cancelCount; ++i) {
 		book.cancelOrder(orders[i].id);
 	}
 
 	auto end = Clock::now();
-	std::chrono::duration<double> elapsed = end - start;
-	double throughput = orders.size() / elapsed.count();
-	std::cout << "Inserted: " << orders.size()
-		<< " | Cancelled: " << cancelCount
-		<< " | Duration: " << elapsed.count() << "s"
-		<< " | Throughput: " << throughput << " orders/sec" << std::endl;
+	std::chrono::duration<double> insertElapsed = cancelStart - insertStart;
+	std::chrono::duration<double> cancelElapsed = end - cancelStart;
+	std::chrono::duration<double> totalElapsed = end - insertStart;
+	const int totalCount = insertCount + cancelCount;
+
+	std::cout << "Inserts: " << insertCount
+			  << " | Duration: " << insertElapsed.count() << "s"
+			  << " | Throughput: " << insertCount / insertElapsed.count() << " inserts/sec\n";
+	std::cout << "Cancels: " << cancelCount
+			  << " | Duration: " << cancelElapsed.count() << "s"
+			  << " | Throughput: " << cancelCount / cancelElapsed.count() << " cancels/sec\n";
+	std::cout << "Total: " << totalCount
+			  << " | Duration: " << totalElapsed.count() << "s"
+			  << " | Throughput: " << totalCount / totalElapsed.count() << " ops/sec" << std::endl;
 
 	return 0;
 }
