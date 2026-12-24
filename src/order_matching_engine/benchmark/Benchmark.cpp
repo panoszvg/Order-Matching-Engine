@@ -1,9 +1,13 @@
 #include <chrono>
 #include <iostream>
 #include <memory>
+#include <string>
 #include <vector>
 #include "Order.h"
 #include "Book.h"
+#include "Security.h"
+#include "strategy/PriceTimePriorityStrategy.h"
+#include "strategy/TopProRataStrategy.h"
 
 using Clock = std::chrono::high_resolution_clock;
 
@@ -139,4 +143,28 @@ int runMixedLoadBenchmark(Book& book) {
 			<< " | Duration: " << elapsed.count() << "s"
 			<< " | Throughput: " << totalCount / elapsed.count() << " ops/sec" << std::endl;
 	return 0;
+}
+
+int runBenchmark(const std::string& type, const std::string& strategyName) {
+	std::unique_ptr<IOrderMatchingStrategy> strategy;
+	if (strategyName == "pricetime") {
+		strategy = std::make_unique<PriceTimePriorityStrategy>();
+	} else if (strategyName == "prorata") {
+		strategy = std::make_unique<TopProRataStrategy>();
+	} else {
+		std::cerr << "Unknown strategy '" << strategyName << "' (use pricetime or prorata)\n";
+		return 1;
+	}
+
+	if (type != "insertcancel" && type != "match" && type != "mixed") {
+		std::cerr << "Unknown benchmark '" << type << "' (use insertcancel, match or mixed)\n";
+		return 1;
+	}
+
+	Book book(std::move(strategy), std::make_unique<Security>("BENCH", 0.001, 0.05));
+	std::cout << "Strategy: " << strategyName << "\n";
+
+	if (type == "insertcancel") return runInsertCancelBenchmark(book);
+	if (type == "match") return runMatchSimulationBenchmark(book);
+	return runMixedLoadBenchmark(book);
 }

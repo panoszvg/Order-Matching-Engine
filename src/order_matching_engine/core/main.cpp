@@ -46,17 +46,9 @@ int main(int argc, char* argv[]) {
 	if (argc > 1) {
 		std::string mode = argv[1];
 		if (mode == "benchmark") {
-			if (books.empty()) {
-				std::cerr << "No books available to benchmark.\n";
-				return 1;
-			}
-			if (mode == "benchmark" && argc > 2) {
-				std::string type = argv[2];
-				Book& book = *(books.begin()->second);
-				if (type == "insertcancel") return runInsertCancelBenchmark(book);
-				else if (type == "match") return runMatchSimulationBenchmark(book);
-				else if (type == "mixed") return runMixedLoadBenchmark(book);
-			}
+			std::string type = argc > 2 ? argv[2] : "";
+			std::string strategy = argc > 3 ? argv[3] : "pricetime";
+			return runBenchmark(type, strategy);
 		}
 	}
 
